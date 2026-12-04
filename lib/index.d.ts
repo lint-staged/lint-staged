@@ -6,7 +6,7 @@ export type { Configuration }
 export type Options = {
   /**
    * Include all files tracked in Git instead of only staged
-   * @warn implies `stash: false` and `allowEmpty: true`
+   * @warn implies `backup: false` and `allowEmpty: true`
    * @default false
    */
   all?: boolean
@@ -49,7 +49,7 @@ export type Options = {
   debug?: boolean
   /**
    * Override the default `--staged` flag of `git diff` to get list of files.
-   * @warn changing this also implies `stash: false`.
+   * @warn changing this also implies `backup: false`.
    * @example HEAD...origin/main
    */
   diff?: string
@@ -98,11 +98,11 @@ export type Options = {
    */
   revert?: boolean
   /**
-   * Enable the backup stash, and revert in case of errors.
-   * @warn Disabling this also implies `hidePartiallyStaged: false`.
+   * Enable the backup, and revert in case of errors.
+   * @warn Disabling this also disables reverting changes on error.
    * @default true
    */
-  stash?: boolean
+  backup?: boolean
   /**
    * Show task output even when tasks succeed; by default only failed output is shown
    * @default false

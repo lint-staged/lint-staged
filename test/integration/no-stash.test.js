@@ -10,7 +10,7 @@ import { withGitIntegration } from './__utils__/withGitIntegration.js'
 
 describe('lint-staged', () => {
   test(
-    'skips backup and revert with --no-stash',
+    'skips backup and revert with --no-backup',
     withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
@@ -18,11 +18,11 @@ describe('lint-staged', () => {
       await writeFile('test.js', fileFixtures.uglyJS)
       await execGit(['add', 'test.js'])
 
-      // Run lint-staged with --no-stash
-      const stdout = await gitCommit({ lintStaged: { stash: false } })
+      // Run lint-staged with --no-backup
+      const stdout = await gitCommit({ lintStaged: { backup: false } })
 
       expect(stdout).toMatch(
-        'Skipping backup because `--no-stash` was used. This might result in data loss.'
+        'Skipping backup because `--no-backup` was used. This might result in data loss.'
       )
 
       // Nothing is wrong, so a new commit is created
@@ -33,7 +33,7 @@ describe('lint-staged', () => {
   )
 
   test(
-    'aborts commit without reverting with --no-stash, when merge conflict',
+    'aborts commit without reverting with --no-backup, when merge conflict',
     withGitIntegration(async ({ cwd, execGit, expect, gitCommit, readFile, writeFile }) => {
       // Stage file
       await writeFile('test.js', fileFixtures.uglyJS)
@@ -43,7 +43,7 @@ describe('lint-staged', () => {
       await expect(
         gitCommit({
           lintStaged: {
-            stash: false,
+            backup: false,
             hidePartiallyStaged: true,
             config: {
               '*.js': async () => {
@@ -77,7 +77,7 @@ describe('lint-staged', () => {
   )
 
   test(
-    'aborts commit without reverting with --no-stash, when  invalid syntax in file',
+    'aborts commit without reverting with --no-backup, when  invalid syntax in file',
     withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
@@ -86,8 +86,8 @@ describe('lint-staged', () => {
       await writeFile('test2.js', fileFixtures.invalidJS)
       await execGit(['add', 'test2.js'])
 
-      // Run lint-staged with --no-stash
-      await expect(gitCommit({ lintStaged: { stash: false } })).rejects.toThrow(
+      // Run lint-staged with --no-backup
+      await expect(gitCommit({ lintStaged: { backup: false } })).rejects.toThrow(
         `${figures.error()} oxfmt --write`
       )
 
@@ -100,7 +100,7 @@ describe('lint-staged', () => {
   )
 
   test(
-    'hides and restores unstaged changes to partially staged files by default even with --no-stash',
+    'hides and restores unstaged changes to partially staged files by default even with --no-backup',
     withGitIntegration(async ({ appendFile, execGit, expect, gitCommit, readFile }) => {
       await appendFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
@@ -113,7 +113,7 @@ describe('lint-staged', () => {
       await appendFile('test.js', appended)
 
       await gitCommit({
-        lintStaged: { stash: false },
+        lintStaged: { backup: false },
       })
 
       // File is pretty, and has been edited with unstaged changes
@@ -123,7 +123,7 @@ describe('lint-staged', () => {
   )
 
   test(
-    'loses conflicting unstaged changes when linter fixes staged file when using --no-stash',
+    'loses conflicting unstaged changes when linter fixes staged file when using --no-backup',
     withGitIntegration(async ({ writeFile, execGit, expect, gitCommit, readFile }) => {
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
@@ -137,20 +137,20 @@ describe('lint-staged', () => {
       let error
       try {
         await gitCommit({
-          lintStaged: { stash: false },
+          lintStaged: { backup: false },
         })
       } catch (err) {
         error = err.message
       }
 
       expect(error).toMatch(
-        'Skipping backup because `--no-stash` was used. This might result in data loss.'
+        'Skipping backup because `--no-backup` was used. This might result in data loss.'
       )
       expect(error).toMatch('Failed to restore unstaged changes')
       expect(error).toMatch('Unstaged changes have been kept back in a patch file:')
 
       // oxlint-disable-next-line e18e/prefer-static-regex
-      const patchPath = /WARN\s(.*unstaged\.patch$)/.exec(error)?.[1]
+      const patchPath = /WARN\s(.*unstaged\.patch$)/m.exec(error)?.[1]
       expect(patchPath).toBeTruthy()
 
       expect(await readFile(patchPath)).toMatch(`

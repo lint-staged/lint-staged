@@ -151,19 +151,30 @@ describe('lint-staged', () => {
   )
 
   test(
-    'warns during cleanup when backup stash is missing',
+    'fails cleanup when the backup ref has been replaced',
     withGitIntegration(async ({ execGit, expect, gitCommit, writeFile }) => {
       await writeFile('test.js', fileFixtures.prettyJS)
       await execGit(['add', 'test.js'])
 
-      const result = await gitCommit({
-        lintStaged: {
-          // Remove backup stash during run
-          config: { '*.js': () => 'git stash drop' },
-        },
-      })
-
-      expect(result).toMatch('lint-staged automatic backup is missing')
+      await expect(
+        gitCommit({
+          lintStaged: {
+            config: {
+              '*.js': {
+                title: 'Replace backup ref',
+                task: async () => {
+                  const ref = await execGit([
+                    'for-each-ref',
+                    '--format=%(refname)',
+                    'refs/lint-staged/',
+                  ])
+                  await execGit(['update-ref', ref, 'HEAD'])
+                },
+              },
+            },
+          },
+        })
+      ).rejects.toThrow('Failed to clean up temporary files')
     })
   )
 
