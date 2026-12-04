@@ -264,7 +264,7 @@ describe('runAll', () => {
 
     await runAll(
       parseOptions({
-        stash: false,
+        backup: false,
         relative: true,
       })
     )
@@ -290,7 +290,7 @@ describe('runAll', () => {
     await runAll(
       parseOptions({
         cwd: '.',
-        stash: false,
+        backup: false,
         relative: true,
       })
     )
@@ -314,7 +314,7 @@ describe('runAll', () => {
       await runAll(
         parseOptions({
           cwd: '.',
-          stash: false,
+          backup: false,
           relative: true,
         })
       )
@@ -354,16 +354,16 @@ describe('runAll', () => {
     expect(console.printHistory()).toEqual('')
   })
 
-  it('should warn when --no-stash was used', async ({ expect }) => {
-    await runAll(parseOptions({ configObject: { '*.js': ['echo "sample"'] }, stash: false }))
+  it('should warn when --no-backup was used', async ({ expect }) => {
+    await runAll(parseOptions({ configObject: { '*.js': ['echo "sample"'] }, backup: false }))
     expect(console.printHistory()).toMatch(
-      'Skipping backup because `--no-stash` was used. This might result in data loss.'
+      'Skipping backup because `--no-backup` was used. This might result in data loss.'
     )
   })
 
-  it('should not warn when --no-stash was used together with --quiet', async ({ expect }) => {
+  it('should not warn when --no-backup was used together with --quiet', async ({ expect }) => {
     await runAll(
-      parseOptions({ configObject: { '*.js': ['echo "sample"'] }, stash: false, quiet: true })
+      parseOptions({ configObject: { '*.js': ['echo "sample"'] }, backup: false, quiet: true })
     )
     expect(console.printHistory()).toEqual('')
   })

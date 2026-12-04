@@ -16,7 +16,7 @@ describe('parseOptions', () => {
       quiet: false,
       relative: false,
       revert: true,
-      stash: true,
+      backup: true,
       verbose: false,
     })
   })
@@ -28,9 +28,9 @@ describe('parseOptions', () => {
     })
   })
 
-  it('should disable stash and revert when using diff', ({ expect }) => {
+  it('should disable backup and revert when using diff', ({ expect }) => {
     expect(parseOptions({ diff: 'main...HEAD' })).toMatchObject({
-      stash: false,
+      backup: false,
       revert: false,
     })
   })
@@ -39,15 +39,15 @@ describe('parseOptions', () => {
     expect(parseOptions({ failOnChanges: true }).revert).toBe(false)
   })
 
-  it('should disable revert when stash is disabled', ({ expect }) => {
-    expect(parseOptions({ stash: false }).revert).toBe(false)
+  it('should disable revert when backup is disabled', ({ expect }) => {
+    expect(parseOptions({ backup: false }).revert).toBe(false)
   })
 
-  it('should preserve explicit stash and revert options', ({ expect }) => {
+  it('should preserve explicit backup and revert options', ({ expect }) => {
     expect(
-      parseOptions({ diff: 'main...HEAD', failOnChanges: true, stash: true, revert: true })
+      parseOptions({ diff: 'main...HEAD', failOnChanges: true, backup: true, revert: true })
     ).toMatchObject({
-      stash: true,
+      backup: true,
       revert: true,
     })
   })
