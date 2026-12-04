@@ -1,5 +1,11 @@
 # lint-staged
 
+## 17.7.0
+
+### Minor Changes
+
+- [#1875](https://github.com/lint-staged/lint-staged/pull/1875) [`f308530`](https://github.com/lint-staged/lint-staged/commit/f308530e0c0ba8a9c7f39b69f8585e121e9d6cc0) - Improve performance by passing lists of files (e.g. when staging) to Git via `stdin`, instead of chunking and building multiple commands with parameters. This mostly affects Windows where the shell command maximum length is limited.
+
 ## 17.6.3
 
 ### Patch Changes
