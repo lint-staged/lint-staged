@@ -174,6 +174,25 @@ describe('runAll', () => {
     expect(console.printHistory()).toMatch('Skipped running tasks')
   })
 
+  it('should skip tasks and staging when interrupted during preparation', async ({ expect }) => {
+    const controller = new AbortController()
+
+    vi.mocked(getStagedFiles).mockResolvedValueOnce([{ filepath: 'sample.js', status: 'M' }])
+    vi.mocked(searchConfigs).mockResolvedValueOnce({ '': { '*.js': 'echo sample' } })
+    mockGitWorkflow.prepare.mockImplementationOnce(async () => controller.abort())
+
+    mockGitWorkflow.runTasks.mockClear()
+    mockGitWorkflow.updateIndex.mockClear()
+
+    await expect(runAll(parseOptions({}), console, controller)).rejects.toThrow(
+      'lint-staged failed'
+    )
+
+    expect(console.printHistory()).toMatch('Skipped running tasks')
+    expect(mockGitWorkflow.runTasks).not.toHaveBeenCalled()
+    expect(mockGitWorkflow.updateIndex).not.toHaveBeenCalled()
+  })
+
   it('should not hide partially staged changes when prepare fails', async ({ expect }) => {
     expect.assertions(2)
 
