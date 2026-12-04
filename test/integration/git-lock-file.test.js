@@ -70,10 +70,15 @@ describe('lint-staged', () => {
         // Remove lock file
         await removeFile(`.git/index.lock`)
 
-        // Luckily there is a stash
-        expect(await execGit(['stash', 'list'])).toMatch('stash@{0}: lint-staged automatic backup')
+        // Recover the original index and working tree from the leftover backup.
+        const backupRef = await execGit([
+          'for-each-ref',
+          '--format=%(refname)',
+          'refs/lint-staged/',
+        ])
+        expect(backupRef).toMatch('refs/lint-staged/')
         await execGit(['reset', '--hard'])
-        await execGit(['stash', 'pop', '--index'])
+        await execGit(['stash', 'apply', '--index', backupRef])
 
         expect(await execGit(['diff'])).toEqual(diff)
         expect(await readFile('test.js')).toEqual(uglyJS + appended)
