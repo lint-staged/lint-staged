@@ -423,14 +423,11 @@ describe('gitWorkflow', () => {
 
         expect(ctx.errors).toEqual(new Set())
         expect(await execGit(['show', ':test.txt'])).toBe('staged content\ntask modification')
-        expect(execGitSpy).toHaveBeenCalledWith([
-          'add',
-          '--',
-          normalizePath(path.join(cwd, 'test.txt')),
-        ])
-        expect(execGitSpy).not.toHaveBeenCalledWith(
-          expect.arrayContaining(['add']),
-          expect.anything()
+        expect(execGitSpy).toHaveBeenCalledWith(
+          ['add', '--pathspec-from-file=-', '--pathspec-file-nul'],
+          {
+            stdin: normalizePath(path.join(cwd, 'test.txt')) + '\0',
+          }
         )
       })
     )
@@ -481,6 +478,39 @@ describe('gitWorkflow', () => {
           'staged content\ntask modification'
         )
         expect(await execGit(['show', ':README.md'], defaultIndex)).toBe('# Test')
+      })
+    )
+
+    it(
+      'should not stage changes from task when file is outside the commit pathspec',
+      withGitIntegration(async ({ appendFile, cwd, execGit, expect }) => {
+        const gitIndexFile = await execGit([
+          'rev-parse',
+          '--path-format=absolute',
+          '--git-path',
+          'next-index-5207.lock',
+        ])
+        vi.stubEnv('GIT_INDEX_FILE', normalizePath(gitIndexFile))
+        await execGit(['read-tree', 'HEAD'])
+
+        await appendFile('test.txt', 'staged content\n')
+        await execGit(['add', 'test.txt'])
+        await appendFile('README.md', 'unrelated task modification\n')
+
+        const gitWorkflow = new GitWorkflow({
+          matchedFiles: new Set([normalizePath(path.join(cwd, 'test.txt'))]),
+          logger: makeConsoleMock(),
+          topLevelDir: cwd,
+          gitConfigDir: path.join(cwd, './.git'),
+        })
+        const ctx = getInitialState()
+        const execGitSpy = vi.spyOn(gitWorkflow, 'execGit')
+
+        await gitWorkflow.updateIndex(ctx)
+
+        expect(ctx.errors).toEqual(new Set())
+        expect(execGitSpy.mock.calls.map(([args]) => args[0])).not.toContain('add')
+        expect(await execGit(['diff', '--cached', '--name-only'])).toBe('test.txt')
       })
     )
 
