@@ -113,11 +113,14 @@ suite('cli', () => {
         --no-stash                         enable the backup stash (default: true)
         -v, --verbose                      show task output even when tasks succeed; by default only failed output is shown (default: false)
 
-        Any lost modifications can be restored from a git stash:
+        To find lint-staged backups:
+        > git for-each-ref refs/lint-staged/
 
-          > git stash list --format="%h %s"
-          <git-hash> On main: lint-staged automatic backup
-          > git apply --index <git-hash>
+        Restore backup on a clean working tree:
+        > git stash apply --index <ref>
+
+        Remove a leftover backup:
+        > git update-ref -d <ref>
         "
       `)
     })
@@ -171,11 +174,14 @@ suite('cli', () => {
                                            default only failed output is shown (default:
                                            false)
 
-        Any lost modifications can be restored from a git stash:
+        To find lint-staged backups:
+        > git for-each-ref refs/lint-staged/
 
-          > git stash list --format="%h %s"
-          <git-hash> On main: lint-staged automatic backup
-          > git apply --index <git-hash>
+        Restore backup on a clean working tree:
+        > git stash apply --index <ref>
+
+        Remove a leftover backup:
+        > git update-ref -d <ref>
         "
       `)
     })

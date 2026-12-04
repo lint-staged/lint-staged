@@ -150,7 +150,7 @@ describe('lint-staged', () => {
       expect(error).toMatch('Unstaged changes have been kept back in a patch file:')
 
       // oxlint-disable-next-line e18e/prefer-static-regex
-      const patchPath = /WARN\s(.*unstaged\.patch$)/.exec(error)?.[1]
+      const patchPath = /WARN\s(.*unstaged\.patch$)/m.exec(error)?.[1]
       expect(patchPath).toBeTruthy()
 
       expect(await readFile(patchPath)).toMatch(`

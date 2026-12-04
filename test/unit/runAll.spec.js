@@ -34,7 +34,7 @@ vi.mock('../../lib/getIntentToAddFiles.js', () => ({
 
 const mockGitWorkflow = {
   cleanup: vi.fn(() => Promise.resolve()),
-  hidePartiallyStagedChanges: vi.fn(() => Promise.resolve()),
+  hideUnstagedChanges: vi.fn(() => Promise.resolve()),
   logger: makeConsoleMock(),
   prepare: vi.fn(() => Promise.resolve()),
   restoreOriginalState: vi.fn(() => Promise.resolve()),
@@ -188,7 +188,7 @@ describe('runAll', () => {
     })
 
     await expect(runAll(parseOptions({}))).rejects.toThrow('lint-staged failed')
-    expect(mockGitWorkflow.hidePartiallyStagedChanges).not.toHaveBeenCalled()
+    expect(mockGitWorkflow.hideUnstagedChanges).not.toHaveBeenCalled()
   })
 
   it('should skip applying unstaged modifications if there are errors during a task', async ({

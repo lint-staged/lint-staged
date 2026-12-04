@@ -156,7 +156,7 @@ describe('gitWorkflow', () => {
     )
   })
 
-  describe('hidePartiallyStagedChanges', () => {
+  describe('hideUnstagedChanges', () => {
     it(
       'should handle errors',
       withGitIntegration(async ({ cwd, expect }) => {
@@ -170,7 +170,7 @@ describe('gitWorkflow', () => {
         gitWorkflow.unstagedFiles = [totallyRandom]
         const ctx = getInitialState()
 
-        await gitWorkflow.hidePartiallyStagedChanges(ctx)
+        await gitWorkflow.hideUnstagedChanges(ctx)
 
         expect(ctx.errors).toBeInstanceOf(Set)
         expect(ctx.errors.has(HideUnstagedChangesError)).toBe(true)
@@ -196,7 +196,7 @@ describe('gitWorkflow', () => {
         gitWorkflow.unstagedFiles = await gitWorkflow.getUnstagedFiles(true)
         const ctx = getInitialState()
 
-        await gitWorkflow.hidePartiallyStagedChanges(ctx)
+        await gitWorkflow.hideUnstagedChanges(ctx)
 
         expect(await readFile('TEST.md')).toStrictEqual(origContent)
       })
