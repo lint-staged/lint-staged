@@ -1,5 +1,17 @@
 # lint-staged
 
+## 17.7.0
+
+### Minor Changes
+
+- [#1879](https://github.com/lint-staged/lint-staged/pull/1879) [`ed45e7c`](https://github.com/lint-staged/lint-staged/commit/ed45e7cc29cc23489f1b77e1422e9ba646fb2dc2) - Hiding unstaged changes to partially staged files no longer enforces `--unified=0` when creating the patch. This means Git will add the user's default number of surrounding lines (3) to the patch file as a context. This should improve restoring the changes when tasks add or remove lines.
+
+- [#1875](https://github.com/lint-staged/lint-staged/pull/1875) [`f308530`](https://github.com/lint-staged/lint-staged/commit/f308530e0c0ba8a9c7f39b69f8585e121e9d6cc0) - Improve performance by passing lists of files (e.g. when staging) to Git via `stdin`, instead of chunking and building multiple commands with parameters. This mostly affects Windows where the shell command maximum length is limited.
+
+### Patch Changes
+
+- [#1879](https://github.com/lint-staged/lint-staged/pull/1879) [`f5589a4`](https://github.com/lint-staged/lint-staged/commit/f5589a4cb372753ce9f205df37d97f69bf356fe4) - When _lint-staged_ fails to restore unstaged changes to partially changed files and retries it with `git apply --3way`, the unstaged changes are no longer staged and added to the commit. This happened because `--3way` implies `--index`. Now the index state is restored to the expected version after successfully applying the unstaged patch with `--3way`.
+
 ## 17.6.3
 
 ### Patch Changes
