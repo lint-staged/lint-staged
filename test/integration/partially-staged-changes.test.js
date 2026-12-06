@@ -125,6 +125,9 @@ describe('lint-staged', () => {
         }
         "
       `)
+
+      /** The 3-way restore fallback didn't apply unstaged changes to the commit  */
+      expect(await execGit(['show', 'HEAD:a.js'])).not.toContain('const unstaged')
     })
   )
 
