@@ -46,16 +46,16 @@ describe('lint-staged', () => {
 
   test(
     'commits partial change from partially staged file when no errors from linter and linter modifies file',
-    withGitIntegration(async ({ appendFile, execGit, expect, gitCommit, readFile }) => {
-      await appendFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
+    withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
+      await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
-      // Stage ugly file
-      await appendFile('test.js', fileFixtures.uglyJS)
+      // The formatter changes the object, while the unstaged edit is inside the function.
+      const edits =
+        '\nfunction logMessage() {\n  const message = "hello";\n  console.log(message);\n}\n'
+      const unstagedEdits = edits.replace('console.log', 'console.warn')
+      await writeFile('test.js', fileFixtures.uglyJS + edits)
       await execGit(['add', 'test.js'])
-
-      // Edit ugly file but do not stage changes
-      const appended = '\n\nconsole.log("test");\n'
-      await appendFile('test.js', appended)
+      await writeFile('test.js', fileFixtures.uglyJS + unstagedEdits)
 
       await gitCommit()
 
@@ -63,9 +63,10 @@ describe('lint-staged', () => {
       expect(await execGit(['rev-list', '--count', 'HEAD'])).toEqual('2')
       expect(await execGit(['log', '-1', '--pretty=%B'])).toMatch('test')
 
-      // Latest commit contains pretty file
-      // `git show` strips empty line from here here
-      expect(await execGit(['show', 'HEAD:test.js'])).toEqual(fileFixtures.prettyJS.trim())
+      // Latest commit contains the formatted object and the original function.
+      expect(await execGit(['show', 'HEAD:test.js'])).toEqual(
+        (fileFixtures.prettyJS + edits).trim()
+      )
 
       // Nothing is staged
       const status = await execGit(['status'])
@@ -73,7 +74,80 @@ describe('lint-staged', () => {
       expect(status).toMatch('no changes added to commit')
 
       // File is pretty, and has been edited
-      expect(await readFile('test.js')).toEqual(fileFixtures.prettyJS + appended)
+      expect(await readFile('test.js')).toEqual(fileFixtures.prettyJS + unstagedEdits)
+    })
+  )
+
+  test(
+    'uses surrounding context to restore unstaged changes to partially staged files on correct lines',
+    withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
+      const base = `function demo(a, b) {
+  const first = a + b;
+  const second = "original";
+  return { first, second };
+}
+`
+      await writeFile('a.js', base)
+      await execGit(['add', 'a.js'])
+      await execGit(['commit', '-m', 'base'])
+
+      const longLine =
+        '  const first = [a + b, a * 2, b * 2, a + 100, b + 200, a + 300, b + 400, a + 500].reduce((x, y) => x + y, 0);'
+      const staged = base.replace('  const first = a + b;', longLine)
+      await writeFile('a.js', staged)
+      await execGit(['add', 'a.js'])
+
+      const second = '  const second = "original";\n'
+      const unstaged = '  const unstaged = "belongs after second";\n'
+      await writeFile('a.js', staged.replace(second, second + unstaged))
+
+      expect(await readFile('a.js')).toMatchInlineSnapshot(`
+        "function demo(a, b) {
+          const first = [a + b, a * 2, b * 2, a + 100, b + 200, a + 300, b + 400, a + 500].reduce((x, y) => x + y, 0);
+          const second = "original";
+          const unstaged = "belongs after second";
+          return { first, second };
+        }
+        "
+      `)
+
+      await gitCommit({ lintStaged: { config: configFixtures.oxfmtWrite } })
+
+      expect(await readFile('a.js')).toMatchInlineSnapshot(`
+        "function demo(a, b) {
+          const first = [a + b, a * 2, b * 2, a + 100, b + 200, a + 300, b + 400, a + 500].reduce(
+            (x, y) => x + y,
+            0,
+          );
+          const second = "original";
+          const unstaged = "belongs after second";
+          return { first, second };
+        }
+        "
+      `)
+
+      /** The 3-way restore fallback didn't apply unstaged changes to the commit  */
+      expect(await execGit(['show', 'HEAD:a.js'])).not.toContain('const unstaged')
+    })
+  )
+
+  test(
+    'aborts the commit when a formatter rewrites the final line before an unstaged EOF append',
+    withGitIntegration(async ({ appendFile, execGit, expect, gitCommit, readFile, writeFile }) => {
+      await writeFile('test.js', fileFixtures.uglyJS)
+      await execGit(['add', 'test.js'])
+      const appended = '\n\nconsole.log("test");\n'
+      await appendFile('test.js', appended)
+      const originalHead = await execGit(['rev-parse', 'HEAD'])
+
+      // oxfmt changes the closing `}` to `};`, right where the unstaged append begins.
+      await expect(
+        gitCommit({ lintStaged: { config: configFixtures.oxfmtWrite } })
+      ).rejects.toThrow('Failed to restore unstaged changes!')
+
+      expect(await execGit(['rev-parse', 'HEAD'])).toBe(originalHead)
+      expect(await execGit(['show', ':test.js'], { trim: false })).toBe(fileFixtures.uglyJS)
+      expect(await readFile('test.js')).toBe(fileFixtures.uglyJS + appended)
     })
   )
 
