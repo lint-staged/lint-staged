@@ -101,23 +101,23 @@ describe('lint-staged', () => {
 
   test(
     'hides and restores unstaged changes to partially staged files by default even with --no-stash',
-    withGitIntegration(async ({ appendFile, execGit, expect, gitCommit, readFile }) => {
-      await appendFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
+    withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
+      await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtWrite))
 
-      // Stage ugly file
-      await appendFile('test.js', fileFixtures.uglyJS)
+      // The formatter changes the object, while the unstaged edit is inside the function.
+      const edits =
+        '\nfunction logMessage() {\n  const message = "hello";\n  console.log(message);\n}\n'
+      const unstagedEdits = edits.replace('console.log', 'console.warn')
+      await writeFile('test.js', fileFixtures.uglyJS + edits)
       await execGit(['add', '.'])
-
-      // Edit ugly file but do not stage changes
-      const appended = '\n\nconsole.log("test");\n'
-      await appendFile('test.js', appended)
+      await writeFile('test.js', fileFixtures.uglyJS + unstagedEdits)
 
       await gitCommit({
         lintStaged: { stash: false },
       })
 
       // File is pretty, and has been edited with unstaged changes
-      expect(await readFile('test.js')).toEqual(fileFixtures.prettyJS + appended)
+      expect(await readFile('test.js')).toEqual(fileFixtures.prettyJS + unstagedEdits)
       expect(await execGit(['status'])).toMatch('modified:   test.js')
     })
   )
