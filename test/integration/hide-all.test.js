@@ -52,6 +52,35 @@ describe('lint-staged', () => {
   )
 
   test(
+    'hides and restores the only untracked change with --all --backup --hide-all',
+    withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
+      await writeFile('untracked.txt', 'keep this\n')
+
+      let statusDuringTask
+      await gitCommit({
+        lintStaged: {
+          all: true,
+          backup: true,
+          hideAll: true,
+          config: {
+            'README.md': {
+              title: 'Check the working tree',
+              task: async () => {
+                statusDuringTask = await execGit(['status', '--porcelain'])
+              },
+            },
+          },
+        },
+        gitCommit: ['--allow-empty', '-m', 'test'],
+      })
+
+      expect(statusDuringTask).toBe('')
+      expect(await execGit(['status', '--porcelain'])).toBe('?? untracked.txt')
+      expect(await readFile('untracked.txt')).toBe('keep this\n')
+    })
+  )
+
+  test(
     'should work with --hide-all option even without untracked files',
     withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtListDifferent))

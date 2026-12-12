@@ -28,7 +28,7 @@ suite('cli', () => {
         quiet: undefined,
         relative: undefined,
         revert: undefined,
-        stash: undefined,
+        backup: undefined,
         verbose: undefined,
         version: undefined,
       })
@@ -37,7 +37,7 @@ suite('cli', () => {
     it('should parse diff option without applying defaults', ({ expect }) => {
       const options = parseCliOptions(['--diff=main...HEAD'])
       expect(options.diff).toBe('main...HEAD')
-      expect(options.stash).toBeUndefined()
+      expect(options.backup).toBeUndefined()
     })
 
     it('should parse concurrent=false option', ({ expect }) => {
@@ -93,14 +93,14 @@ suite('cli', () => {
 
         -h, --help                         display this help message
         -V, --version                      display the current version number
-        --all                              include all files tracked in Git instead of only staged (default: false). Implies "--no-stash" and "--allow-empty"
+        --all                              include all files tracked in Git instead of only staged (default: false). Implies "--no-backup" and "--allow-empty"
         --allow-empty                      allow empty commits when tasks revert all staged changes (default: false)
         -p, --concurrent <number|boolean>  the number of tasks to run concurrently, or false for serial (default: true)
         -c, --config [path]                path to configuration file, or - to read from stdin
         --continue-on-error                run all tasks to completion even if one fails (default: false)
         --cwd [path]                       run all tasks in specific directory, instead of the current
         -d, --debug                        print additional debug information (default: false)
-        --diff [string]                    override the default "--staged" flag of "git diff" to get list of files. Implies "--no-stash"
+        --diff [string]                    override the default "--staged" flag of "git diff" to get list of files. Implies "--no-backup"
         --diff-filter [string]             override the default "--diff-filter=ACMR" flag of "git diff" to get list of files
         --fail-on-changes                  fail with exit code 1 when tasks modify tracked files (default: false)
         --no-hide-partially-staged         hide unstaged changes from partially staged files (default: true)
@@ -110,14 +110,17 @@ suite('cli', () => {
         -q, --quiet                        disable lint-staged's own console output (default: false)
         -r, --relative                     pass relative filepaths to tasks (default: false)
         --no-revert                        revert to original state in case of errors (default: true)
-        --no-stash                         enable the backup stash (default: true)
+        --no-backup                        disable the automatic backup
         -v, --verbose                      show task output even when tasks succeed; by default only failed output is shown (default: false)
 
-        Any lost modifications can be restored from a git stash:
+        To find lint-staged backups:
+        > git for-each-ref refs/lint-staged/
 
-          > git stash list --format="%h %s"
-          <git-hash> On main: lint-staged automatic backup
-          > git apply --index <git-hash>
+        Restore backup on a clean working tree:
+        > git stash apply --index <ref>
+
+        Remove a leftover backup:
+        > git update-ref -d <ref>
         "
       `)
     })
@@ -132,7 +135,7 @@ suite('cli', () => {
         -V, --version                      display the current version number
         --all                              include all files tracked in Git instead of
                                            only staged (default: false). Implies
-                                           "--no-stash" and "--allow-empty"
+                                           "--no-backup" and "--allow-empty"
         --allow-empty                      allow empty commits when tasks revert all
                                            staged changes (default: false)
         -p, --concurrent <number|boolean>  the number of tasks to run concurrently, or
@@ -147,7 +150,7 @@ suite('cli', () => {
                                            false)
         --diff [string]                    override the default "--staged" flag of "git
                                            diff" to get list of files. Implies
-                                           "--no-stash"
+                                           "--no-backup"
         --diff-filter [string]             override the default "--diff-filter=ACMR"
                                            flag of "git diff" to get list of files
         --fail-on-changes                  fail with exit code 1 when tasks modify
@@ -166,16 +169,19 @@ suite('cli', () => {
                                            false)
         --no-revert                        revert to original state in case of errors
                                            (default: true)
-        --no-stash                         enable the backup stash (default: true)
+        --no-backup                        disable the automatic backup
         -v, --verbose                      show task output even when tasks succeed; by
                                            default only failed output is shown (default:
                                            false)
 
-        Any lost modifications can be restored from a git stash:
+        To find lint-staged backups:
+        > git for-each-ref refs/lint-staged/
 
-          > git stash list --format="%h %s"
-          <git-hash> On main: lint-staged automatic backup
-          > git apply --index <git-hash>
+        Restore backup on a clean working tree:
+        > git stash apply --index <ref>
+
+        Remove a leftover backup:
+        > git update-ref -d <ref>
         "
       `)
     })

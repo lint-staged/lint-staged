@@ -34,7 +34,7 @@ vi.mock('../../lib/getIntentToAddFiles.js', () => ({
 
 const mockGitWorkflow = {
   cleanup: vi.fn(() => Promise.resolve()),
-  hidePartiallyStagedChanges: vi.fn(() => Promise.resolve()),
+  hideUnstagedChanges: vi.fn(() => Promise.resolve()),
   logger: makeConsoleMock(),
   prepare: vi.fn(() => Promise.resolve()),
   restoreOriginalState: vi.fn(() => Promise.resolve()),
@@ -174,6 +174,25 @@ describe('runAll', () => {
     expect(console.printHistory()).toMatch('Skipped running tasks')
   })
 
+  it('should skip tasks and staging when interrupted during preparation', async ({ expect }) => {
+    const controller = new AbortController()
+
+    vi.mocked(getStagedFiles).mockResolvedValueOnce([{ filepath: 'sample.js', status: 'M' }])
+    vi.mocked(searchConfigs).mockResolvedValueOnce({ '': { '*.js': 'echo sample' } })
+    mockGitWorkflow.prepare.mockImplementationOnce(async () => controller.abort())
+
+    mockGitWorkflow.runTasks.mockClear()
+    mockGitWorkflow.updateIndex.mockClear()
+
+    await expect(runAll(parseOptions({}), console, controller)).rejects.toThrow(
+      'lint-staged failed'
+    )
+
+    expect(console.printHistory()).toMatch('Skipped running tasks')
+    expect(mockGitWorkflow.runTasks).not.toHaveBeenCalled()
+    expect(mockGitWorkflow.updateIndex).not.toHaveBeenCalled()
+  })
+
   it('should not hide partially staged changes when prepare fails', async ({ expect }) => {
     expect.assertions(2)
 
@@ -188,7 +207,7 @@ describe('runAll', () => {
     })
 
     await expect(runAll(parseOptions({}))).rejects.toThrow('lint-staged failed')
-    expect(mockGitWorkflow.hidePartiallyStagedChanges).not.toHaveBeenCalled()
+    expect(mockGitWorkflow.hideUnstagedChanges).not.toHaveBeenCalled()
   })
 
   it('should skip applying unstaged modifications if there are errors during a task', async ({
@@ -264,7 +283,7 @@ describe('runAll', () => {
 
     await runAll(
       parseOptions({
-        stash: false,
+        backup: false,
         relative: true,
       })
     )
@@ -290,7 +309,7 @@ describe('runAll', () => {
     await runAll(
       parseOptions({
         cwd: '.',
-        stash: false,
+        backup: false,
         relative: true,
       })
     )
@@ -314,7 +333,7 @@ describe('runAll', () => {
       await runAll(
         parseOptions({
           cwd: '.',
-          stash: false,
+          backup: false,
           relative: true,
         })
       )
@@ -354,16 +373,16 @@ describe('runAll', () => {
     expect(console.printHistory()).toEqual('')
   })
 
-  it('should warn when --no-stash was used', async ({ expect }) => {
-    await runAll(parseOptions({ configObject: { '*.js': ['echo "sample"'] }, stash: false }))
+  it('should warn when --no-backup was used', async ({ expect }) => {
+    await runAll(parseOptions({ configObject: { '*.js': ['echo "sample"'] }, backup: false }))
     expect(console.printHistory()).toMatch(
-      'Skipping backup because `--no-stash` was used. This might result in data loss.'
+      'Skipping backup because `--no-backup` was used. This might result in data loss.'
     )
   })
 
-  it('should not warn when --no-stash was used together with --quiet', async ({ expect }) => {
+  it('should not warn when --no-backup was used together with --quiet', async ({ expect }) => {
     await runAll(
-      parseOptions({ configObject: { '*.js': ['echo "sample"'] }, stash: false, quiet: true })
+      parseOptions({ configObject: { '*.js': ['echo "sample"'] }, backup: false, quiet: true })
     )
     expect(console.printHistory()).toEqual('')
   })
