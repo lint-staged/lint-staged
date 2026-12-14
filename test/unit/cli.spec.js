@@ -29,6 +29,7 @@ suite('cli', () => {
         relative: undefined,
         revert: undefined,
         backup: undefined,
+        stash: undefined,
         verbose: undefined,
         version: undefined,
       })

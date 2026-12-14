@@ -7,6 +7,8 @@ The automatic backups made by _lint-staged_ no longer use Git stashes, but write
 +++ npx lint-staged --no-backup
 ```
 
+The previous options are still available for backwards compatibility, but will display a warning when used.
+
 ## v17
 
 #### Node.js v20 is no longer supported.

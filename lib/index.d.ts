@@ -16,6 +16,12 @@ export type Options = {
    */
   allowEmpty?: boolean
   /**
+   * Backup original state before running tasks, and revert in case of errors.
+   * @warn Disabling this also disables reverting changes on error.
+   * @default true
+   */
+  backup?: boolean
+  /**
    * Enable or disable ANSI color codes in output. By default value is auto-detected
    * and controlled by `FORCE_COLOR` or `NO_COLOR` env variables.
    */
@@ -97,12 +103,8 @@ export type Options = {
    * @default true
    */
   revert?: boolean
-  /**
-   * Enable the backup, and revert in case of errors.
-   * @warn Disabling this also disables reverting changes on error.
-   * @default true
-   */
-  backup?: boolean
+  /** @deprecated Use `backup` instead. */
+  stash?: boolean
   /**
    * Show task output even when tasks succeed; by default only failed output is shown
    * @default false

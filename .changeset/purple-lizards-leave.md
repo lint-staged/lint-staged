@@ -8,7 +8,7 @@ Previously, _lint-staged_ saved automatic backups to the Git stash list, which a
 
 _Lint-staged_ now creates stash-compatible commits and saves each backup under a unique Git ref, `refs/lint-staged/<runId>`. Backups no longer appear in `git stash list`, but you can still restore them with `git stash apply --index <ref>`.
 
-The `--no-stash` option has been renamed to `--no-backup` (and its inverse is `--backup`). In the Node.js API, the `stash` option has been renamed to `backup` and still defaults to `true`.
+The `--no-stash` option has been renamed to `--no-backup` (and its inverse is `--backup`). In the Node.js API, the `stash` option has been renamed to `backup` and still defaults to `true`. The previous options are still available for backwards compatibility, but will display a warning when used.
 
 Use `git for-each-ref` to find backups left by interrupted runs.
 

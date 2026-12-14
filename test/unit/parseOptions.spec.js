@@ -43,6 +43,18 @@ describe('parseOptions', () => {
     expect(parseOptions({ backup: false }).revert).toBe(false)
   })
 
+  it('should disable backup and revert when deprecated stash option is false', ({ expect }) => {
+    expect(parseOptions({ stash: false })).toMatchObject({
+      backup: false,
+      revert: false,
+      stash: false,
+    })
+  })
+
+  it('should give `backup option precedence over deprecated stash option', ({ expect }) => {
+    expect(parseOptions({ backup: false, stash: true }).backup).toBe(false)
+  })
+
   it('should preserve explicit backup and revert options', ({ expect }) => {
     expect(
       parseOptions({ diff: 'main...HEAD', failOnChanges: true, backup: true, revert: true })
