@@ -78,7 +78,7 @@ Now change a few files, `git add` or `git add --patch` some of them to your comm
 See [examples](#examples) and [configuration](#configuration) for more information.
 
 > [!CAUTION]  
-> _Lint-staged_ runs `git` operations affecting the files in your repository. By default _lint-staged_ creates a `git stash` as a backup of the original state before running any configured tasks to help prevent data loss.
+> _Lint-staged_ runs `git` operations affecting the files in your repository. By default _lint-staged_ backs up the original state before running any configured tasks to help prevent data loss.
 
 ## Changelog
 
@@ -96,14 +96,14 @@ Usage: lint-staged [options]
 
 -h, --help                         display this help message
 -V, --version                      display the current version number
---all                              include all files tracked in Git instead of only staged (default: false). Implies "--no-stash" and "--allow-empty".
+--all                              include all files tracked in Git instead of only staged (default: false). Implies "--no-backup" and "--allow-empty".
 --allow-empty                      allow empty commits when tasks revert all staged changes (default: false)
 -p, --concurrent <number|boolean>  the number of tasks to run concurrently, or false for serial (default: true)
 -c, --config [path]                path to configuration file, or - to read from stdin
 --continue-on-error                run all tasks to completion even if one fails (default: false)
 --cwd [path]                       run all tasks in specific directory, instead of the current
 -d, --debug                        print additional debug information (default: false)
---diff [string]                    override the default "--staged" flag of "git diff" to get list of files. Implies "--no-stash".
+--diff [string]                    override the default "--staged" flag of "git diff" to get list of files. Implies "--no-backup".
 --diff-filter [string]             override the default "--diff-filter=ACMR" flag of "git diff" to get list of files
 --fail-on-changes                  fail with exit code 1 when tasks modify tracked files (default: false)
 --no-hide-partially-staged         hide unstaged changes from partially staged files (default: true)
@@ -113,19 +113,22 @@ Usage: lint-staged [options]
 -q, --quiet                        disable lint-staged's own console output (default: false)
 -r, --relative                     pass relative filepaths to tasks (default: false)
 --no-revert                        revert to original state in case of errors (default: true)
---no-stash                         enable the backup stash (default: true)
+--no-backup                        disable the automatic backup
 -v, --verbose                      show task output even when tasks succeed; by default only failed output is shown (default: false)
 
-Any lost modifications can be restored from a git stash:
+To find lint-staged backups:
+> git for-each-ref refs/lint-staged/
 
-  > git stash list --format="%h %s"
-  <git-hash> On main: lint-staged automatic backup
-  > git apply --index <git-hash>
+Restore backup on a clean working tree:
+> git stash apply --index <ref>
+
+Remove a leftover backup:
+> git update-ref -d <ref>
 ```
 
 #### `--all`
 
-By default _lint-staged_ only runs tasks on files that include staged changes (hence the name). Use this flag to include all files tracked in Git version control (standard exclusions apply). Using this flag implies the `--no-stash` flag, disabling the automatic backup, and the `--allow-empty` flag so that _lint-staged_ doesn't fail when there are no changes after running. This makes it easier to run `npx lint-staged --all` on a clean state, for example in CI.
+By default _lint-staged_ only runs tasks on files that include staged changes (hence the name). Use this flag to include all files tracked in Git version control (standard exclusions apply). Using this flag implies the `--no-backup` flag, disabling the automatic backup, and the `--allow-empty` flag so that _lint-staged_ doesn't fail when there are no changes after running. This makes it easier to run `npx lint-staged --all` on a clean state, for example in CI.
 
 #### `--allow-empty`
 
@@ -153,7 +156,7 @@ Log additional information about staged files, commands being executed, location
 
 #### `--diff`
 
-By default tasks are filtered against all files staged in git, generated from `git diff --staged`. This option allows you to override the `--staged` flag with arbitrary revisions. For example to get a list of changed files between two branches, use `--diff="branch1...branch2"`. You can also read more from about [git diff](https://git-scm.com/docs/git-diff) and [gitrevisions](https://git-scm.com/docs/gitrevisions). This option also implies `--no-stash`.
+By default tasks are filtered against all files staged in git, generated from `git diff --staged`. This option allows you to override the `--staged` flag with arbitrary revisions. For example to get a list of changed files between two branches, use `--diff="branch1...branch2"`. You can also read more from about [git diff](https://git-scm.com/docs/git-diff) and [gitrevisions](https://git-scm.com/docs/gitrevisions). This option also implies `--no-backup`.
 
 #### `--diff-filter [string]`
 
@@ -171,9 +174,9 @@ By default changes made by tasks are automatically staged and added to the commi
 
 The list of staged files are appended to configured tasks as arguments, and the resulting string might be too long for the current shell, especially on Windows. _Lint-staged_ tries to avoid this by splitting the list of staged files into chunks resulting in the commands being run multiple times. This behavior affects all tasks, including functions. Use the `--max-arg-length` to override the platform-specific default value if you want to avoid this. Setting `--max-arg-length=Infinity` will disable chunking completely.
 
-#### `--no-stash`
+#### `--no-backup`
 
-By default a backup stash will be created before running the tasks, and all task modifications will be reverted in case of an error. This option will disable creating the stash, and instead leave all modifications in the index when aborting the commit.
+By default a backup will be created before running the tasks, and all task modifications will be reverted in case of an error. This option will disable creating the backup, and instead leave all modifications in the index when aborting the commit.
 
 #### `--no-hide-partially-staged`
 
@@ -185,7 +188,7 @@ Use this option to hide all unstaged changes in tracked files, instead of just t
 
 #### `--hide-all`
 
-Add new option `--hide-all` for hiding all unstaged changes and untracked files, before running tasks. This makes it easier to run tools like [Knip](https://knip.dev) which check for unused code. Untracked files are included in the backup stash and restored automatically after running.
+Add new option `--hide-all` for hiding all unstaged changes and untracked files, before running tasks. This makes it easier to run tools like [Knip](https://knip.dev) which check for unused code. Untracked files are included in the backup and restored automatically after running.
 
 #### `--quiet`
 
@@ -786,20 +789,24 @@ module.exports = {
 
 ## Frequently Asked Questions
 
-### How does `lint-staged`'s stashing work?
+### How does `lint-staged` back up changes?
 
 <details>
 <summary>Click to expand</summary>
 
 When running `lint-staged` with the default configuration, the following happens:
 
-1. The entire original state is backed up in a git stash using `git stash create` and `git stash store`. This leaves all files in the worktree by default — the regular `git stash` command would also remove them. This most probably ignores any untracked files, which is the default behavior of `git stash`.
+1. _Lint-staged_ uses `git stash create` to back up staged and unstaged changes to tracked files without modifying the working tree. When using `--hide-all`, it manually constructs the stash commit to also include untracked files.
 1. If some file is "_partially staged_", meaning there's both staged and unstaged changes in the same file, lint-staged will additionally save all of these in a patch file, basically like `git diff --patch >> .git/lint-staged_unstaged.patch`. After this, the unstaged changes to these files are removed from the worktree so that tasks only see the staged changes
 1. After running tasks, any new modifications to tracked files are added to the index
 1. After this, any originally unstaged changes to "_partially staged_" files are restored by applying the patch file from step 2.
-1. In case of any errors, the state is reset with `git reset` and the original state restored from the git stash created in step 1.
+1. In case of any errors, the state is reset with `git reset` and the original state restored from the backup created in step 1.
 
-If the process is interrupted at any point, it should be possible to restore changes from the git stash created in step 1. because it's only dropped in the last step, after successfully completing all previous steps in the process.
+Each run saves its backup under a unique Git ref, `refs/lint-staged/<runId>`. These backups do not appear in `git stash list`.
+
+All worktrees in a repository share the same stash list. For example, creating a stash in another worktree moves the previous `stash@{0}` to `stash@{1}`. Using a unique ref lets _lint-staged_ run concurrently in multiple worktrees without risking the removal of another run's backup or one of your own stashes.
+
+If the process is interrupted after the backup is created, use `git for-each-ref refs/lint-staged/` to find it. From a clean working tree, run `git stash apply --index <ref>` to restore both staged and unstaged changes.
 
 </details>
 
@@ -864,7 +871,7 @@ const success = await lintStaged({
   maxArgLength: null,
   quiet: false,
   relative: false,
-  stash: true,
+  backup: true,
   verbose: false,
 })
 ```
@@ -881,7 +888,7 @@ const success = await lintStaged({
   maxArgLength: null,
   quiet: false,
   relative: false,
-  stash: true,
+  backup: true,
   verbose: false,
 })
 ```

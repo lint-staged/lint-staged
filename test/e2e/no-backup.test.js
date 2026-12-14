@@ -7,7 +7,7 @@ import { forkLintStagedBin } from './__utils__/forkLintStagedBin.js'
 
 describe('lint-staged', () => {
   test(
-    '--diff implies --no-stash',
+    '--diff implies --no-backup',
     withGitIntegration(async ({ execGit, expect, writeFile, cwd }) => {
       await execGit(['checkout', '-b', 'my-branch'])
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtListDifferent))
@@ -19,29 +19,29 @@ describe('lint-staged', () => {
       let res = await forkLintStagedBin(undefined, { cwd })
       expect(res).toMatch('could not find any staged files.')
 
-      res = await forkLintStagedBin(['--stash'], { cwd })
+      res = await forkLintStagedBin(['--backup'], { cwd })
       expect(res).toMatch('could not find any staged files.')
 
-      res = await forkLintStagedBin(['--no-stash'], { cwd })
+      res = await forkLintStagedBin(['--no-backup'], { cwd })
       expect(res).toMatch('could not find any staged files.')
       expect(res).toMatch(
-        'Skipping backup because `--no-stash` was used. This might result in data loss.'
+        'Skipping backup because `--no-backup` was used. This might result in data loss.'
       )
 
       res = await forkLintStagedBin(['--diff=main...my-branch'], { cwd })
       expect(res).toMatch('Skipping backup because `--diff` was used.')
 
       await expect(
-        forkLintStagedBin(['--diff=main...my-branch', '--stash'], { cwd })
+        forkLintStagedBin(['--diff=main...my-branch', '--backup'], { cwd })
       ).rejects.toThrow('lint-staged failed due to a git error.')
 
-      res = await forkLintStagedBin(['--diff=main...my-branch', '--no-stash'], { cwd })
+      res = await forkLintStagedBin(['--diff=main...my-branch', '--no-backup'], { cwd })
       expect(res).toMatch('Skipping backup because `--diff` was used.')
     })
   )
 
   test(
-    "--no-stash doesn't imply --no-hide-partially-staged",
+    "--no-backup doesn't imply --no-hide-partially-staged",
     withGitIntegration(async ({ execGit, expect, readFile, writeFile, cwd }) => {
       await writeFile('.lintstagedrc.json', JSON.stringify(configFixtures.oxfmtListDifferent))
 
@@ -53,8 +53,8 @@ describe('lint-staged', () => {
       await writeFile('test.js', fileFixtures.uglyJSWithChanges)
 
       // lint-staged fails because file is ugly
-      await expect(forkLintStagedBin(['--no-stash'], { cwd })).rejects.toThrow(
-        'Skipping backup because `--no-stash` was used. This might result in data loss.'
+      await expect(forkLintStagedBin(['--no-backup'], { cwd })).rejects.toThrow(
+        'Skipping backup because `--no-backup` was used. This might result in data loss.'
       )
 
       // unstaged changes were discarded

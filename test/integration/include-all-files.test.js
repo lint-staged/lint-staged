@@ -28,4 +28,17 @@ describe('lint-staged', () => {
       }
     })
   )
+
+  test(
+    'fails to create a backup with --all --backup when there are no changes',
+    withGitIntegration(async ({ execGit, expect, gitCommit }) => {
+      await expect(
+        gitCommit({
+          lintStaged: { all: true, backup: true, config: { 'README.md': 'git diff --check' } },
+        })
+      ).rejects.toThrow('Failed to back up original state!')
+
+      expect(await execGit(['for-each-ref', 'refs/lint-staged/'])).toBe('')
+    })
+  )
 })
