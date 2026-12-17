@@ -412,6 +412,49 @@ const PATTERNS = [
 ]
 
 describe('matchFiles', () => {
+  it.for([
+    {
+      include: ['*.js', '*.ts'],
+      exclude: undefined,
+      expected: ['index.js', 'src/index.js', 'src/utils.ts', 'test/utils.spec.js'],
+    },
+    {
+      include: ['*.js'],
+      exclude: ['*.spec.js'],
+      expected: ['index.js', 'src/index.js'],
+    },
+    {
+      include: ['*.js'],
+      exclude: ['test/**'],
+      expected: ['index.js'],
+    },
+    {
+      include: ['**/*.js'],
+      exclude: ['test/**'],
+      expected: ['index.js', 'src/index.js'],
+    },
+    {
+      include: ['*.js', 'src/*.ts'],
+      exclude: [],
+      expected: ['index.js', 'src/utils.ts'],
+    },
+    {
+      include: ['**/*.js', '**/*.ts'],
+      exclude: ['test/**', '**/index.js'],
+      expected: ['src/utils.ts'],
+    },
+  ])('should match $include excluding $exclude', ({ include, exclude, expected }, { expect }) => {
+    const files = ['index.js', 'src/index.js', 'src/utils.ts', 'test/utils.spec.js', 'README.md']
+    const matchedFiles = matchFiles(
+      files.map((filepath) => ({ filepath, status: 'A' })),
+      include,
+      undefined,
+      exclude
+    )
+
+    expect(matchedFiles.map(({ filepath }) => filepath)).toStrictEqual(expected)
+  })
+
   it.for(PATTERNS)(
     'Should match specific files for pattern "%s"',
     ([pattern, expected], { expect }) => {
