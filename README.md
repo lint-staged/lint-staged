@@ -210,7 +210,7 @@ Show task output even when tasks succeed. By default only failed output is shown
 
 _Lint-staged_ can be configured in many ways:
 
-- `lint-staged` object in your `package.json`, or [`package.yaml`](https://github.com/pnpm/pnpm/pull/1799)
+- `lint-staged` field in your `package.json` or [`package.yaml`](https://github.com/pnpm/pnpm/pull/1799)
 - `.lintstagedrc` file in JSON or YML format, or you can be explicit with the file extension:
   - `.lintstagedrc.json`
   - `.lintstagedrc.yaml`
@@ -223,7 +223,7 @@ _Lint-staged_ can be configured in many ways:
   whether your project's _package.json_ contains the `"type": "module"` option or not.
 - Pass a configuration file using the `--config` or `-c` flag
 
-Configuration should be an object where each value is a **command** to run and its key is a glob pattern to use for this command. This package uses [picomatch](https://github.com/micromatch/picomatch) for glob patterns. JavaScript files can also export advanced configuration as a function. See [Using JS configuration files](#using-js-configuration-files) for more info.
+In the examples below, the configuration is an object where each key is a glob pattern and its value is the **command** to run for the matching staged files. You can also use [an array of entries](#multiple-glob-patterns-and-exclusions) or [export a function from a JS configuration file](#using-js-configuration-files).
 
 You can also place multiple configuration files in different directories inside a project. For a given staged file, the closest configuration file will always be used and tasks will by default run in the directory of the config (for example, the directory of a specific package in a monorepo). See ["How to use `lint-staged` in a multi-package monorepo?"](#how-to-use-lint-staged-in-a-multi-package-monorepo) for more info and an example.
 
@@ -251,6 +251,30 @@ So, considering you did `git add file1.ext file2.ext`, lint-staged will run the 
 
 `your-cmd file1.ext file2.ext`
 
+### Multiple glob patterns and exclusions
+
+If you want to run the same task for multiple glob patterns or exclude some files from the match, you can configure _lint-staged_ with an array of entries.
+
+```json
+[
+  {
+    "include": ["**/*.js", "**/*.ts"],
+    "exclude": ["dist/**", "**/*.generated.ts"],
+    "task": "eslint"
+  },
+  {
+    "include": "**/*.ts",
+    "task": "prettier --check"
+  }
+]
+```
+
+In this example, both `eslint` and `prettier` will run on `src/index.ts`, but only `prettier` will run on `src/types.generated.ts`.
+
+Both `include` and `exclude` accept a single glob pattern or an array of patterns, and `exclude` is optional. For `task` you can use the same commands and functions as in the object syntax. Within each entry, a staged file is passed to the task once if it matches any of the `include` patterns and none of the `exclude` patterns.
+
+You can use the same glob pattern in multiple entries. By default the entries run concurrently, so avoid tasks editing the same files.
+
 ### TypeScript
 
 _Lint-staged_ provides TypeScript types for the configuration and main Node.js API. You can use the `defineConfig` helper in your JS configuration files:
@@ -258,9 +282,12 @@ _Lint-staged_ provides TypeScript types for the configuration and main Node.js A
 ```js
 import { defineConfig } from 'lint-staged/config'
 
-export default defineConfig({
-  '*': 'prettier --write',
-})
+export default defineConfig([
+  {
+    include: '*',
+    task: 'prettier --write',
+  },
+])
 ```
 
 It's also possible to use the `.ts` file extension for the configuration if your Node.js version supports it. The `--experimental-strip-types` flag was introduced in [Node.js v22.6.0](https://github.com/nodejs/node/releases/tag/v22.6.0) and unflagged in [v23.6.0](https://github.com/nodejs/node/releases/tag/v23.6.0), enabling Node.js to execute TypeScript files without additional configuration.
@@ -273,7 +300,7 @@ npx lint-staged --config lint-staged.config.ts
 
 ### Task concurrency
 
-By default _lint-staged_ will run configured tasks concurrently. This means that for every glob, all the commands will be started at the same time. With the following config, both `eslint` and `prettier` will run at the same time:
+By default _lint-staged_ runs the entries in your config concurrently. This applies to both objects and arrays. With the following configs, `eslint` and `prettier` will run at the same time.
 
 ```json
 {
@@ -282,7 +309,14 @@ By default _lint-staged_ will run configured tasks concurrently. This means that
 }
 ```
 
-This is typically not a problem since the globs do not overlap, and the commands do not make changes to the files, but only report possible errors (aborting the git commit). If you want to run multiple commands for the same set of files, you can use the array syntax to make sure commands are run in order. In the following example, `prettier` will run for both globs, and in addition `eslint` will run for `*.ts` files _after_ it. Both sets of commands (for each glob) are still started at the same time (but do not overlap).
+```json
+[
+  { "include": "*.ts", "task": "eslint" },
+  { "include": "*.md", "task": "prettier --list-different" }
+]
+```
+
+If you want to run multiple commands in order for the same set of files, use an array of commands as the value of the glob key or the `task` property. In the following example, `prettier` will run for both globs, and `eslint` will run for `*.ts` files _after_ `prettier`.
 
 ```json
 {
@@ -291,7 +325,7 @@ This is typically not a problem since the globs do not overlap, and the commands
 }
 ```
 
-If you want to run tasks parallely for a specific glob, you can nest one extra layer of arrays, inside the array. In the following example, `prettier` and `eslint` will run in parallel for `*.ts` files, while the two globs also run in parallel.
+If you want to run commands in parallel for the same files, you can nest an array of commands one level deeper. In the following example, `prettier` and `eslint` will run in parallel for `*.ts` files.
 
 ```json
 {
@@ -311,13 +345,13 @@ Pay extra attention when the configured globs overlap, and tasks make edits to f
 }
 ```
 
-You can solve it using the negation pattern and the array syntax:
+To avoid this, you can use `exclude` with the array config syntax to leave `*.ts` files out of the first entry and run `prettier` _after_ `eslint` for those files.
 
 ```json
-{
-  "!(*.ts)": "prettier --write",
-  "*.ts": ["eslint --fix", "prettier --write"]
-}
+[
+  { "include": "*", "exclude": "*.ts", "task": "prettier --write" },
+  { "include": "*.ts", "task": ["eslint --fix", "prettier --write"] }
+]
 ```
 
 Another example in which tasks make edits to files and globs match multiple files but don't overlap:
@@ -334,15 +368,17 @@ Or, if necessary, you can limit the concurrency using `--concurrent <number>` or
 
 ## Filtering files
 
-Task commands work on a subset of all staged files, defined by a _glob pattern_. lint-staged uses [picomatch](https://github.com/micromatch/picomatch) for matching files with the following rules:
+_Lint-staged_ uses [picomatch](https://github.com/micromatch/picomatch) to match staged files against the glob patterns in each config entry.
 
-- If the glob pattern contains no slashes (`/`), picomatch's `matchBase` option will be enabled, so globs match a file's basename regardless of directory:
+- If none of the patterns contain a slash (`/`), _lint-staged_ enables picomatch's `matchBase` option, so globs match a file's basename regardless of directory.
   - `"*.js"` will match all JS files, like `/test.js` and `/foo/bar/test.js`
   - `"!(*test).js"` will match all JS files, except those ending in `test.js`, so `foo.js` but not `foo.test.js`
   - `"!(*.css|*.js)"` will match all files except CSS and JS files
-- If the glob pattern does contain a slash (`/`), it will match for paths as well:
-  - `"./*.js"` will match all JS files in the git repo root, so `/test.js` but not `/foo/bar/test.js`
+- If any pattern contains a slash (`/`), all patterns in that entry match paths relative to the working directory.
+  - `"./*.js"` will match all JS files in the working directory, so `/test.js` but not `/foo/bar/test.js`
   - `"foo/**/*.js"` will match all JS files inside the `/foo` directory, so `/foo/bar/test.js` but not `/test.js`
+
+This applies to both `include` and `exclude`. For example, if you add `"exclude": "tests/**"` to an entry with `"include": "*.js"`, files like `src/index.js` will no longer match. Use `"include": "**/*.js"` to also match JS files in subdirectories.
 
 When matching, lint-staged will do the following
 
@@ -357,11 +393,9 @@ Also see [How to use `lint-staged` in a multi-package monorepo?](#how-to-use-lin
 
 ### Ignoring files
 
-The concept of `lint-staged` is to run configured linter tasks (or other tasks) on files that are staged in git. `lint-staged` will always pass a list of all staged files to the task, and ignoring any files should be configured in the task itself.
+You can use `exclude` to skip files for a particular task. See [Example: Ignore files from match](#example-ignore-files-from-match).
 
-Consider a project that uses [`prettier`](https://prettier.io/) to keep code format consistent across all files. The project also stores minified 3rd-party vendor libraries in the `vendor/` directory. To keep `prettier` from throwing errors on these files, the vendor directory should be added to prettier's ignore configuration, the `.prettierignore` file. Running `npx prettier .` will ignore the entire vendor directory, throwing no errors. When `lint-staged` is added to the project and configured to run prettier, all modified and staged files in the vendor directory will be ignored by prettier, even though it receives them as input.
-
-In advanced scenarios, where it is impossible to configure the linter task itself to ignore files, but some staged files should still be ignored by `lint-staged`, it is possible to filter filepaths before passing them to tasks by using the function syntax. See [Example: Ignore files from match](#example-ignore-files-from-match).
+If you also want to ignore those files when running the tool directly, configure the tool itself. For example, adding `vendor/` to `.prettierignore` will make [`prettier`](https://prettier.io/) ignore that directory both when running `npx prettier .` and when running it via _lint-staged_.
 
 ## What commands are supported?
 
@@ -383,7 +417,7 @@ Pass arguments to your commands separated by space as you would do in the shell.
 
 ## Running multiple commands in a sequence
 
-You can run multiple commands in a sequence on every glob. To do so, pass an array of commands instead of a single one. This is useful for running autoformatting tools like `eslint --fix` or `stylefmt` but can be used for any arbitrary sequences.
+You can run multiple commands in a sequence by passing an array of commands as the value of a glob key or the `task` property. This is useful for running autoformatting tools like `eslint --fix` or `stylefmt` but can be used for any arbitrary sequences.
 
 For example:
 
@@ -407,11 +441,11 @@ As mentioned previously, it's possible to nest one level of commands into an arr
 
 ## Using JS configuration files
 
-Writing the configuration file in JavaScript is the most powerful way to configure lint-staged (`lint-staged.config.js`, [similar](https://github.com/lint-staged/lint-staged#configuration), or passed via `--config`). From the configuration file, you can export either a single function or an object.
+From a JS configuration file like `lint-staged.config.js`, you can export an object, [an array of entries](#multiple-glob-patterns-and-exclusions) or a single function.
 
 If the `exports` value is a function, it will receive an array of all staged filenames. You can then build your own matchers for the files and return a command string or an array of command strings. These strings are considered complete and should include the filename arguments, if wanted.
 
-If the `exports` value is an object, its keys should be glob matches (like in the normal non-js config format). The values can either be like in the normal config or individual functions like described above. Instead of receiving all matched files, the functions in the exported object will only receive the staged files matching the corresponding glob key.
+You can also use a function as the value of a glob key in an object or as the `task` of an array entry. In both cases the function will only receive the staged files matching that entry.
 
 To summarize, by default _lint-staged_ automatically adds the list of matched staged files to your command, but when building the command using JS functions it is expected to do this manually. For example:
 
@@ -538,22 +572,14 @@ export default {
 <details>
   <summary>Click to expand</summary>
 
-If for some reason you want to ignore files from the glob match, you can use `picomatch.isMatch()` with negated pattern(s):
+To run `eslint` on all staged JS files except those ending in `test.js`, use `exclude`.
 
 ```js
 // lint-staged.config.js
-import picomatch from 'picomatch'
-
-export default {
-  '*.js': (files) => {
-    // from `files` filter those _NOT_ matching `*test.js`
-    const match = files.filter((file) => picomatch.isMatch(file, '!*test.js'))
-    return `eslint ${match.join(' ')}`
-  },
-}
+export default [{ include: '*.js', exclude: '*test.js', task: 'eslint' }]
 ```
 
-Please note that for most cases, globs can achieve the same effect. For the above example, a matching glob would be `!(*test).js`.
+The equivalent glob in the object syntax is the negation `!(*test).js`.
 
 </details>
 
