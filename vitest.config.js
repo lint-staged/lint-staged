@@ -46,7 +46,7 @@ export default defineConfig({
       {
         test: {
           name: 'types',
-          include: ['test/types/index.(test|spec).ts'],
+          include: ['test/types/**/*.(test|spec).ts'],
           testTimeout: 5_000,
           typecheck: {
             checker: 'tsc',
