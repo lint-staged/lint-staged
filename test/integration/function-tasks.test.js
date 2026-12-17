@@ -13,12 +13,15 @@ describe('lint-staged', () => {
 
       const output = await gitCommit({
         lintStaged: {
-          config: {
-            '*.js': {
-              title: 'function task title',
-              task: (filenames) => `oxfmt --write ${filenames.join(' ')}`,
+          config: [
+            {
+              include: '*.js',
+              task: {
+                title: 'function task title',
+                task: (filenames) => `oxfmt --write ${filenames.join(' ')}`,
+              },
             },
-          },
+          ],
         },
       })
 

@@ -14,13 +14,19 @@ describe('lint-staged --continue-on-error', () => {
       // Create a config with multiple linters where some will fail
       await writeFile(
         '.lintstagedrc.json',
-        JSON.stringify({
-          '*.js': [
-            'oxfmt --list-different', // This will fail on ugly files
-            'echo "Running second command"', // This should still run with --continue-on-error
-          ],
-          '*.md': 'echo "Processing markdown"', // This should also run
-        })
+        JSON.stringify([
+          {
+            include: '*.js',
+            task: [
+              'oxfmt --list-different', // This will fail on ugly files
+              'echo "Running second command"', // This should still run with --continue-on-error
+            ],
+          },
+          {
+            include: '*.md',
+            task: 'echo "Processing markdown"',
+          }, // This should also run
+        ])
       )
 
       // Stage files that will cause oxfmt to fail
@@ -57,10 +63,16 @@ describe('lint-staged --continue-on-error', () => {
     withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
       await writeFile(
         '.lintstagedrc.json',
-        JSON.stringify({
-          '*.js': ['oxfmt --list-different', 'echo "Running second command"'],
-          '*.md': 'echo "Processing markdown"',
-        })
+        JSON.stringify([
+          {
+            include: '*.js',
+            task: ['oxfmt --list-different', 'echo "Running second command"'],
+          },
+          {
+            include: '*.md',
+            task: 'echo "Processing markdown"',
+          },
+        ])
       )
 
       // Stage files that won't cause any linter to fail
@@ -89,12 +101,15 @@ describe('lint-staged --continue-on-error', () => {
     withGitIntegration(async ({ execGit, expect, gitCommit, readFile, writeFile }) => {
       await writeFile(
         '.lintstagedrc.json',
-        JSON.stringify({
-          '*.js': [
-            'oxfmt --list-different', // This will fail
-            'echo "This should not run"', // This should NOT run without --continue-on-error
-          ],
-        })
+        JSON.stringify([
+          {
+            include: '*.js',
+            task: [
+              'oxfmt --list-different', // This will fail
+              'echo "This should not run"', // This should NOT run without --continue-on-error
+            ],
+          },
+        ])
       )
 
       // Stage files that will cause oxfmt to fail
