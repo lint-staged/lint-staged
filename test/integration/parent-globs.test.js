@@ -38,7 +38,10 @@ describe('lint-staged', () => {
       await writeFile(
         'deeper/even/lint-staged.config.mjs',
         `
-        export default { '../*.js': "node script.mjs" }
+        export default [{
+          include: '../*.js',
+          task: 'node script.mjs'
+        }]
         `
       )
 
