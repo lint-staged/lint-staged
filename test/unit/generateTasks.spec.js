@@ -41,6 +41,68 @@ const config = {
 }
 
 describe('generateTasks', () => {
+  it('should match each file once per entry and apply exclusions independently', ({ expect }) => {
+    const include = ['deeper/*.js', 'deeper/test.*']
+    const result = generateTasks({
+      config: [
+        { include, exclude: ['deeper/*.txt'], task: 'eslint' },
+        { include, task: 'prettier --check' },
+      ],
+      cwd,
+      files,
+      relative: true,
+    })
+
+    expect(result).toEqual([
+      {
+        pattern: 'deeper/*.js, deeper/test.*',
+        commands: 'eslint',
+        fileList: [
+          { filepath: 'deeper/test.js', status: 'A' },
+          { filepath: 'deeper/test2.js', status: 'A' },
+        ],
+      },
+      {
+        pattern: 'deeper/*.js, deeper/test.*',
+        commands: 'prettier --check',
+        fileList: [
+          { filepath: 'deeper/test.js', status: 'A' },
+          { filepath: 'deeper/test2.js', status: 'A' },
+          { filepath: 'deeper/test.txt', status: 'A' },
+        ],
+      },
+    ])
+  })
+
+  it('should allow parent files when any include glob starts with "../"', ({ expect }) => {
+    const [task] = generateTasks({
+      config: [{ include: ['*.js', '../*.css'], task: 'lint' }],
+      cwd: '/repo/deeper',
+      files,
+      relative: true,
+    })
+
+    expect(task.fileList).toEqual([
+      { filepath: 'test.js', status: 'A' },
+      { filepath: 'test2.js', status: 'A' },
+      { filepath: '../test.css', status: 'A' },
+    ])
+  })
+
+  it('should keep local directories starting with two dots', ({ expect }) => {
+    const [task] = generateTasks({
+      config: [{ include: ['*.js'], task: 'lint' }],
+      cwd,
+      files: [
+        { filepath: '/repo/..cache/file.js', status: 'M' },
+        { filepath: '/outside.js', status: 'A' },
+      ],
+      relative: true,
+    })
+
+    expect(task.fileList).toEqual([{ filepath: '..cache/file.js', status: 'M' }])
+  })
+
   it('should return absolute paths', ({ expect }) => {
     const [task] = generateTasks({
       config: {

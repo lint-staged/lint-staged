@@ -1,3 +1,3 @@
-export const oxfmtListDifferent = { '*.js': 'oxfmt --list-different' }
+export const oxfmtListDifferent = [{ include: ['*.js'], task: 'oxfmt --list-different' }]
 
-export const oxfmtWrite = { '*.js': 'oxfmt --write' }
+export const oxfmtWrite = [{ include: '*.js', task: 'oxfmt --write' }]
