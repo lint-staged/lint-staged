@@ -25,7 +25,12 @@ describe('lint-staged', () => {
 
     const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url))
 
-    export default { '*.js': \`node \${path.resolve(CURRENT_DIR, '${SCRIPT_FILE}')}\` }
+    export default [
+      {
+        include: '*.js',
+        task: \`node \${path.resolve(CURRENT_DIR, '${SCRIPT_FILE}')}\`,
+      },
+    ]
   `
 
   test(
