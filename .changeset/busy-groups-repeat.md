@@ -2,6 +2,6 @@
 lint-staged: patch
 ---
 
-Improve task chunking on Windows by using 4,095 characters as the maximum command-line argument string length. The real value is 8,191 characters, but Node.js and `tinyexec` both do additional magic on Windows, like adding `.cmd` extensions and quoting file arguments withs spaces. _Lint-staged_ doesn't consider these so previously it was possible that chunked tasks became too long. Using half of the real length should prevent this from happening. This was already the behavior until [v17.2.0](https://github.com/lint-staged/lint-staged/releases/tag/v17.2.0), which re-implemented the chunking logic.
+Restored the default maximum command-line string length to 4,095 characters on Windows. Since [v17.2.0](https://github.com/lint-staged/lint-staged/releases/tag/v17.2.0), commands could exceed the 8,191-character limit in `cmd.exe` even after chunking, because Node.js and `tinyexec` might make changes to the string, such as adding a `.cmd` extension or quoting file paths containing spaces.
 
-The maximum length can be manually adjusted: for example to disable it completelty use `--max-arg-length=Infinity`.
+Use `--max-arg-length` to override the default or `--max-arg-length=Infinity` to disable chunking entirely.
