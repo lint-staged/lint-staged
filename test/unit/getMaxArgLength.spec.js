@@ -5,7 +5,7 @@ import { getMaxArgLength } from '../../lib/getMaxArgLength.js'
 describe('getMaxArgLength', () => {
   it.for([
     ['darwin', 262_144],
-    ['win32', 8_191],
+    ['win32', 4_095],
     ['linux', 131_072],
     ['foobar', 131_072],
   ])('should return $2 for $1', ([platform, expected], { expect }) => {
