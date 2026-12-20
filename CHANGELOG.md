@@ -1,5 +1,13 @@
 # lint-staged
 
+## 17.7.1
+
+### Patch Changes
+
+- [#1882](https://github.com/lint-staged/lint-staged/pull/1882) [`cf3bfa9`](https://github.com/lint-staged/lint-staged/commit/cf3bfa9fc875959d0dd88a339bd86dc86a637299) - Restored the default maximum command-line string length to 4,095 characters on Windows. Since [v17.2.0](https://github.com/lint-staged/lint-staged/releases/tag/v17.2.0), commands could exceed the 8,191-character limit in `cmd.exe` even after chunking, because Node.js and `tinyexec` might make changes to the string, such as adding a `.cmd` extension or quoting file paths containing spaces.
+
+  Use `--max-arg-length` to override the default or `--max-arg-length=Infinity` to disable chunking entirely.
+
 ## 17.7.0
 
 ### Minor Changes
