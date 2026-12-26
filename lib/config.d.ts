@@ -71,10 +71,31 @@ type TaskFunction = {
   task: (filepaths: readonly string[], context: TaskFunctionContext) => void | Promise<void>
 }
 
+type Task = SpawnedTask | TaskFunction | GenerateTask | SequentialTasks
+
+type ConfigurationEntry = {
+  /**
+   * Glob patterns to include staged files passed to the tasks, relative to the working directory.
+   *
+   * @warn By default a pattern like \*.js will match all JS files inside subdirectories, but if any
+   * of the patterns include the / character, this behavior will be disabled; use \*\*\/*.js to
+   * recusively match all JS files in that case.
+   */
+  include: string | string[]
+  /**
+   * Glob patterns to exclude staged files from being passed to the tasks, relative to the working directory.
+   *
+   * @warn By default a pattern like \*.js will match all JS files inside subdirectories, but if any
+   * of the patterns include the / character, this behavior will be disabled; use \*\*\/*.js to
+   * recusively match all JS files in that case.
+   */
+  exclude?: string | string[]
+  /** All tasks to run for this set of matched staged files */
+  task: Task
+}
+
 /** An entire `lint-staged` configuration, or a function that returns one */
-export type Configuration =
-  | Record<string, SpawnedTask | TaskFunction | GenerateTask | SequentialTasks>
-  | GenerateTask
+export type Configuration = ConfigurationEntry[] | Record<string, Task> | GenerateTask
 
 /**
  * TypeScript helper to define `lint-staged` configuration.
@@ -85,4 +106,4 @@ export type Configuration =
  *   "*.js": ["prettier --check", "eslint"]
  * })
  */
-export function defineConfig(config: Configuration): Configuration
+export function defineConfig<C extends Configuration>(config: C): C

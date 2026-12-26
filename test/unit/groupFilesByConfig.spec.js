@@ -3,6 +3,26 @@ import { describe, it } from 'vitest'
 import { groupFilesByConfig } from '../../lib/groupFilesByConfig.js'
 
 describe('groupFilesByConfig', () => {
+  const root = '/repo/.lintstagedrc.json'
+  const nested = '/repo/nested/.lintstagedrc.json'
+
+  it.for([
+    [{ '../*.js': 'lint' }, nested],
+    [[{ include: ['*.js', '../*.js'], task: 'lint' }], nested],
+    [{ '..cache/*.js': 'lint' }, root],
+    [[{ include: ['..cache/*.js'], task: 'lint' }], root],
+    [[{ include: ['*.js'], exclude: ['../*.js'], task: 'lint' }], root],
+  ])('should assign the parent file to $1 given $0', async ([config, owner], { expect }) => {
+    const files = [{ filepath: '/repo/file.js', status: 'M' }]
+    const result = await groupFilesByConfig({
+      configs: { [nested]: config, [root]: { '*.js': 'format' } },
+      files,
+    })
+
+    expect(result[owner].files).toEqual(files)
+    expect(result[owner === root ? nested : root].files).toEqual([])
+  })
+
   it('should return no groups in single-config mode when configs are empty', async ({ expect }) => {
     const result = await groupFilesByConfig({
       configs: {},
