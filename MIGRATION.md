@@ -1,3 +1,14 @@
+## v18
+
+The automatic backups made by _lint-staged_ no longer use Git stashes, but write separate refs in `refs/lint-staged`. Because of this, the `--no-stash` option has been renamed to `--no-backup` (and its inverse is `--backup`). In the Node.js API, this corresponds to `backup = true`.
+
+```diff
+--- npx lint-staged --no-stash
++++ npx lint-staged --no-backup
+```
+
+The previous options are still available for backwards compatibility, but will display a warning when used.
+
 ## v17
 
 #### Node.js v20 is no longer supported.
