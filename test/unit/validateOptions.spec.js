@@ -120,4 +120,25 @@ describe('validateOptions', () => {
       }
     )
   })
+
+  describe('deprecated stash option', () => {
+    it.for([
+      { stash: true, message: '`--stash` is deprecated. Use `--backup` instead.' },
+      { stash: false, message: '`--no-stash` is deprecated. Use `--no-backup` instead.' },
+    ])('should warn when stash is $stash', async ({ stash, message }, { expect }) => {
+      const logger = makeConsoleMock()
+
+      await validateOptions({ stash }, logger)
+
+      expect(logger.history()).toEqual([{ WARN: [expect.stringContaining(message)] }])
+    })
+
+    it('should suppress the deprecation warning when quiet is true', async ({ expect }) => {
+      const logger = makeConsoleMock()
+
+      await validateOptions({ stash: false, quiet: true }, logger)
+
+      expect(logger.history()).toHaveLength(0)
+    })
+  })
 })

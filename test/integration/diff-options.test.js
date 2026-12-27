@@ -27,7 +27,7 @@ describe('lint-staged', () => {
           config: { '*.js': 'oxfmt --list-different' },
           cwd,
           diff: `${hashes[1]}...${hashes[0]}`,
-          stash: false,
+          backup: false,
         },
         console
       )
@@ -54,7 +54,7 @@ describe('lint-staged', () => {
           config: { '*.js': 'oxfmt --list-different' },
           cwd,
           diffFilter: 'D',
-          stash: false,
+          backup: false,
         },
         console
       )

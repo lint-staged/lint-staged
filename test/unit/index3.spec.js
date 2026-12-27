@@ -55,9 +55,9 @@ describe('lintStaged', () => {
     )
   })
 
-  it('should log error and git stash message when a git operation failed', async ({ expect }) => {
+  it('should log the backup recovery command on a git error', async ({ expect }) => {
     const ctx = getInitialState()
-    ctx.backupHash = 'deadbeef'
+    ctx.backupRef = `refs/lint-staged/${ctx.runId}`
     ctx.shouldBackup = true
     ctx.errors.add(GitError)
     runAll.mockImplementationOnce(async () => {
@@ -69,14 +69,10 @@ describe('lintStaged', () => {
     await expect(lintStaged({}, logger)).resolves.toEqual(false)
 
     expect(logger.printHistory()).toMatch('lint-staged failed due to a git error')
-    expect(logger.printHistory()).toMatch(
-      'Any lost modifications can be restored from a git stash:'
-    )
+    expect(logger.printHistory()).toMatch(`git stash apply --index ${ctx.backupRef}`)
   })
 
-  it('should log error without git stash message when a git operation failed and backup disabled', async ({
-    expect,
-  }) => {
+  it('should omit recovery instructions when backup is disabled', async ({ expect }) => {
     const ctx = getInitialState()
     ctx.shouldBackup = false
     ctx.errors.add(GitError)
@@ -90,9 +86,7 @@ describe('lintStaged', () => {
 
     expect(logger.printHistory()).toMatch('lint-staged failed due to a git error')
 
-    expect(logger.printHistory()).not.toMatch(
-      'Any lost modifications can be restored from a git stash'
-    )
+    expect(logger.printHistory()).not.toMatch('git stash apply --index')
   })
 
   it('should throw when context is malformed', async ({ expect }) => {
