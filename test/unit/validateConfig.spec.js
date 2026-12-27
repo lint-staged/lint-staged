@@ -12,6 +12,61 @@ describe('validateConfig', () => {
     logger = makeConsoleMock()
   })
 
+  describe('array configuration', () => {
+    it('should normalize string globs and preserve the tasks in order', ({ expect }) => {
+      const task = () => 'tsc'
+      const config = [
+        { include: '*.ts', exclude: '*.spec.ts', task: ['prettier', 'eslint'] },
+        { include: ['*.ts', '*.tsx'], task },
+        { include: [], exclude: [], task: 'lint' },
+      ]
+
+      expect(validateConfig(config, configPath, logger)).toEqual([
+        { include: ['*.ts'], exclude: ['*.spec.ts'], task: ['prettier', 'eslint'] },
+        { include: ['*.ts', '*.tsx'], task },
+        { include: [], exclude: [], task: 'lint' },
+      ])
+      expect(logger.printHistory()).toEqual('')
+    })
+
+    it('should correct invalid braces in both include and exclude globs', ({ expect }) => {
+      const config = [
+        { include: ['*.{js}', '*.ts'], exclude: ['dist/**', '*.{min.js}'], task: 'lint' },
+      ]
+
+      expect(validateConfig(config, configPath, logger)).toEqual([
+        { include: ['*.js', '*.ts'], exclude: ['dist/**', '*.min.js'], task: 'lint' },
+      ])
+      expect(logger.history()).toHaveLength(2)
+    })
+
+    it('should reject an empty configuration', ({ expect }) => {
+      expect(() => validateConfig([], configPath, logger)).toThrow(
+        'Configuration should not be empty'
+      )
+    })
+
+    it.for([
+      [null, '[1]'],
+      ['lint', '[1]'],
+      [[], '[1]'],
+      [{ task: 'lint' }, '[1].include'],
+      [{ include: '', task: 'lint' }, '[1].include'],
+      [{ include: ['*.js', false], task: 'lint' }, '[1].include'],
+      [{ include: '*.js', exclude: null, task: 'lint' }, '[1].exclude'],
+      [{ include: '*.js', exclude: '', task: 'lint' }, '[1].exclude'],
+      [{ include: '*.js', exclude: ['*.spec.js', 1], task: 'lint' }, '[1].exclude'],
+      [{ include: '*.js' }, '[1].task'],
+      [{ include: '*.js', task: [false] }, '[1].task'],
+    ])('should report the location of invalid entry %j', ([entry, location], { expect }) => {
+      const config = [{ include: '*.css', task: 'stylelint' }, entry]
+
+      expect(() => validateConfig(config, configPath, logger)).toThrow(
+        `Invalid value for '${location}'`
+      )
+    })
+  })
+
   it('should throw and should print validation errors for invalid config', ({ expect }) => {
     const invalidConfig = 'test'
 

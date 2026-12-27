@@ -3,6 +3,7 @@ import { describe, test } from 'vitest'
 
 import * as figures from '../../lib/figures.js'
 import lintStaged from '../../lib/index.js'
+import { oxfmtListDifferent } from './__fixtures__/configs.js'
 import * as fileFixtures from './__fixtures__/files.js'
 import { withGitIntegration } from './__utils__/withGitIntegration.js'
 
@@ -24,7 +25,7 @@ describe('lint-staged', () => {
       // Nothing is staged at this point, so don't rung `gitCommit`
       const passed = await lintStaged(
         {
-          config: { '*.js': 'oxfmt --list-different' },
+          config: oxfmtListDifferent,
           cwd,
           diff: `${hashes[1]}...${hashes[0]}`,
           backup: false,
@@ -51,7 +52,7 @@ describe('lint-staged', () => {
       // Run lint-staged with `--diff-filter=D` to include only deleted files.
       const passed = await lintStaged(
         {
-          config: { '*.js': 'oxfmt --list-different' },
+          config: oxfmtListDifferent,
           cwd,
           diffFilter: 'D',
           backup: false,
@@ -82,7 +83,12 @@ describe('lint-staged', () => {
       // Run lint-staged with `--diff-filter=D` to include only deleted files.
       const passed = await lintStaged(
         {
-          config: { '*.js': 'oxfmt --list-different --no-error-on-unmatched-pattern' },
+          config: [
+            {
+              include: '*.js',
+              task: 'oxfmt --list-different --no-error-on-unmatched-pattern',
+            },
+          ],
           cwd,
           diffFilter: 'D',
         },
@@ -111,7 +117,12 @@ describe('lint-staged', () => {
       // Use git to restore deleted staged file and then prettify it
       const passed = await lintStaged(
         {
-          config: { '*.js': ['git reset --', 'git checkout --', 'oxfmt --write'] },
+          config: [
+            {
+              include: '*.js',
+              task: ['git reset --', 'git checkout --', 'oxfmt --write'],
+            },
+          ],
           cwd,
           diffFilter: 'D',
         },
@@ -140,10 +151,14 @@ describe('lint-staged', () => {
       // Run lint-staged with `--diff-filter=D` to include only deleted files.
       const passed = await lintStaged(
         {
-          config: {
-            '*.js': 'oxfmt --list-different',
-            '*': () => [/* despite empty array, this triggers processing of all files */],
-          },
+          config: [
+            ...oxfmtListDifferent,
+            {
+              include: '*',
+              /* despite empty array, this triggers processing of all files */
+              task: () => [],
+            },
+          ],
           cwd,
           diffFilter: 'D',
         },

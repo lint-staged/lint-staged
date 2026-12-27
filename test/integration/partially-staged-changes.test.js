@@ -166,9 +166,7 @@ describe('lint-staged', () => {
       const status = await execGit(['status'])
 
       // Run lint-staged with `oxfmt --list-different` to break the linter
-      await expect(gitCommit(configFixtures.oxfmtListDifferent)).rejects.toThrow(
-        'Reverting to original state because of errors'
-      )
+      await expect(gitCommit()).rejects.toThrow('Reverting to original state because of errors')
 
       // Something was wrong so the repo is returned to original state
       expect(await execGit(['rev-list', '--count', 'HEAD'])).toEqual('1')

@@ -34,13 +34,16 @@ describe('lint-staged', () => {
         await expect(
           gitCommit({
             lintStaged: {
-              config: {
-                '*.js': (files) => [
-                  `node ${path.join(cwd, 'add-git-lock.mjs')}`,
-                  `oxfmt --write ${files.join(' ')}`,
-                  `git add ${files.join(' ')}`,
-                ],
-              },
+              config: [
+                {
+                  include: '*.js',
+                  task: (files) => [
+                    `node ${path.join(cwd, 'add-git-lock.mjs')}`,
+                    `oxfmt --write ${files.join(' ')}`,
+                    `git add ${files.join(' ')}`,
+                  ],
+                },
+              ],
             },
           })
         ).rejects.toThrow('lint-staged failed due to a git error')
