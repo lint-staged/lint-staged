@@ -9,6 +9,26 @@ The automatic backups made by _lint-staged_ no longer use Git stashes, but write
 
 The previous options are still available for backwards compatibility, but will display a warning when used.
 
+Use `git for-each-ref` to find backups left by interrupted runs.
+
+```shell
+git for-each-ref refs/lint-staged/
+26666a16f48922e07c466e0ff96bae43b1827ba7 commit refs/lint-staged/3cdc0b4a
+```
+
+To restore changes from the backup on a clean worktree:
+
+```shell
+git reset --hard HEAD # warning: this might delete data
+git stash apply --index refs/lint-staged/3cdc0b4a
+```
+
+If there are leftover backups, they can be removed with:
+
+```shell
+git update-ref -d refs/lint-staged/3cdc0b4a
+```
+
 ## v17
 
 #### Node.js v20 is no longer supported.

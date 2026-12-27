@@ -796,17 +796,34 @@ module.exports = {
 
 When running `lint-staged` with the default configuration, the following happens:
 
-1. _Lint-staged_ uses `git stash create` to back up staged and unstaged changes to tracked files without modifying the working tree. When using `--hide-all`, it manually constructs the stash commit to also include untracked files.
+1. _Lint-staged_ uses `git stash create` to back up staged and unstaged changes to tracked files without modifying the working tree. When using `--hide-all`, it manually constructs the commit's third parent to also include untracked files.
+1. The backup commit is stored to a custom ref `refs/lint-staged/<runId>` (for example `refs/lint-staged/3cdc0b4a`).
 1. If some file is "_partially staged_", meaning there's both staged and unstaged changes in the same file, lint-staged will additionally save all of these in a patch file, basically like `git diff --patch >> .git/lint-staged_unstaged.patch`. After this, the unstaged changes to these files are removed from the worktree so that tasks only see the staged changes
+1. When using `--hide-unstaged` all unstaged changes are removed from the worktree by running `git restore` on all tracked files with unstaged changes. When using `--hide-all`, the `git restore` is also run for all untracked files present in the worktree.
 1. After running tasks, any new modifications to tracked files are added to the index
-1. After this, any originally unstaged changes to "_partially staged_" files are restored by applying the patch file from step 2.
+1. After this, any originally unstaged changes to "_partially staged_" files are restored by applying the patch file from step 2 by running `git apply --3way`.
+1. In the previous step, the `--3way` flag also implies `--index`, meaning unstaged changes are also staged when applying. To fix this, `git restore --staged` is also run for all staged files so that they match step 5
 1. In case of any errors, the state is reset with `git reset` and the original state restored from the backup created in step 1.
 
-Each run saves its backup under a unique Git ref, `refs/lint-staged/<runId>`. These backups do not appear in `git stash list`.
+Use `git for-each-ref` to find backups left by interrupted runs.
 
-All worktrees in a repository share the same stash list. For example, creating a stash in another worktree moves the previous `stash@{0}` to `stash@{1}`. Using a unique ref lets _lint-staged_ run concurrently in multiple worktrees without risking the removal of another run's backup or one of your own stashes.
+```shell
+git for-each-ref refs/lint-staged/
+26666a16f48922e07c466e0ff96bae43b1827ba7 commit refs/lint-staged/3cdc0b4a
+```
 
-If the process is interrupted after the backup is created, use `git for-each-ref refs/lint-staged/` to find it. From a clean working tree, run `git stash apply --index <ref>` to restore both staged and unstaged changes.
+To restore changes from the backup on a clean worktree:
+
+```shell
+git reset --hard HEAD # warning: this might delete data
+git stash apply --index refs/lint-staged/3cdc0b4a
+```
+
+If there are leftover backups, they can be removed with:
+
+```shell
+git update-ref -d refs/lint-staged/3cdc0b4a
+```
 
 </details>
 
