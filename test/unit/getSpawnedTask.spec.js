@@ -120,10 +120,8 @@ describe('getSpawnedTask', () => {
     expect.assertions(1)
 
     vi.mocked(exec).mockReturnValueOnce({
-      process: {
-        signalCode: 'SIGINT',
-        kill: vi.fn(),
-      },
+      signalCode: 'SIGINT',
+      kill: vi.fn(),
       async *[Symbol.asyncIterator]() {
         yield 'test'
       },
@@ -253,10 +251,8 @@ describe('getSpawnedTask', () => {
     expect.assertions(2)
 
     vi.mocked(exec).mockReturnValueOnce({
-      process: {
-        pid: 1234,
-        signalCode: 'SIGKILL',
-      },
+      pid: 1234,
+      signalCode: 'SIGKILL',
       async *[Symbol.asyncIterator]() {
         yield 'test'
       },
