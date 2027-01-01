@@ -56,27 +56,26 @@
   "dependencies": {
     "picomatch": "^4.0.7",
     "string-argv": "^0.4.0",
-    "tinyexec": "^1.4.0"
+    "tinyexec": "^1.6.0"
   },
   "optionalDependencies": {
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "2.0.0",
-    "@changesets/cli": "3.1.0",
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@changesets/changelog-github": "2.0.1",
+    "@changesets/cli": "3.2.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@e18e/eslint-plugin": "0.8.1",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@vitest/coverage-istanbul": "5.1.2",
     "consolemock": "1.1.0",
-    "cross-env": "10.1.0",
     "husky": "9.1.7",
     "mock-stdin": "1.0.0",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "semver": "7.8.6",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "keywords": [

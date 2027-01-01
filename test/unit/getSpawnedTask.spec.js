@@ -120,10 +120,8 @@ describe('getSpawnedTask', () => {
     expect.assertions(1)
 
     vi.mocked(exec).mockReturnValueOnce({
-      process: {
-        signalCode: 'SIGINT',
-        kill: vi.fn(),
-      },
+      signalCode: 'SIGINT',
+      kill: vi.fn(),
       async *[Symbol.asyncIterator]() {
         yield 'test'
       },
@@ -253,10 +251,8 @@ describe('getSpawnedTask', () => {
     expect.assertions(2)
 
     vi.mocked(exec).mockReturnValueOnce({
-      process: {
-        pid: 1234,
-        signalCode: 'SIGKILL',
-      },
+      pid: 1234,
+      signalCode: 'SIGKILL',
       async *[Symbol.asyncIterator]() {
         yield 'test'
       },
@@ -272,6 +268,39 @@ describe('getSpawnedTask', () => {
     await expect(taskPromise).rejects.toThrow('node [SIGKILL]')
 
     expect(killSubProcesses).toHaveBeenCalledWith(1234)
+  })
+
+  it('should not kill already exited processes', async ({ expect }) => {
+    expect.assertions(3)
+
+    const abortController = new AbortController()
+
+    const mockOnce = vi.fn((reason, cb) => cb(reason))
+
+    vi.mocked(exec).mockReturnValueOnce({
+      kill: vi.fn(),
+      pid: 1234,
+      process: {
+        once: mockOnce,
+      },
+      // oxlint-disable-next-line require-yield
+      async *[Symbol.asyncIterator]() {
+        throw new Error('Oops')
+      },
+    })
+
+    const taskFn = getSpawnedTask({
+      ...defaultOpts,
+      abortController,
+      command: 'node',
+    })
+
+    await expect(taskFn(getInitialState())).rejects.toThrow('node [FAILED]')
+
+    vi.runAllTimers()
+
+    expect(mockOnce).toHaveBeenCalledExactlyOnceWith('exit', expect.any(Function))
+    expect(killSubProcesses).not.toHaveBeenCalledWith(1234)
   })
 
   it('should throw error when failed to spawn without error code', async ({ expect }) => {
@@ -299,13 +328,6 @@ describe('getSpawnedTask', () => {
 
     const abortController = new AbortController()
 
-    const taskFn = getSpawnedTask({
-      ...defaultOpts,
-      abortController,
-      continueOnError: true,
-      command: 'node',
-    })
-
     vi.mocked(exec).mockReturnValueOnce({
       // oxlint-disable-next-line require-yield
       async *[Symbol.asyncIterator]() {
@@ -313,7 +335,14 @@ describe('getSpawnedTask', () => {
       },
     })
 
-    await expect(() => taskFn()).rejects.toThrow('node [FAILED]')
+    await expect(
+      getSpawnedTask({
+        ...defaultOpts,
+        abortController,
+        continueOnError: true,
+        command: 'node',
+      })
+    ).rejects.toThrow('node [FAILED]')
 
     expect(abortController.signal.aborted).toBe(false)
   })
